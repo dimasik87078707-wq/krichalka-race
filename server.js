@@ -122,8 +122,8 @@ setInterval(()=>{
     for(const p of room.players.values()){
       if(p.rank||!p.connected) continue;
       if(now-p.lastVolumeAt>600) p.volume=0;
-      // Full track takes ~18-63s depending on vocal intensity.
-      const speed=p.volume<.06?0:(1.0+9.0*Math.pow(p.volume,1.4))/1.8;
+      // Full track takes ~27-95s depending on vocal intensity.
+      const speed=p.volume<.06?0:(1.0+9.0*Math.pow(p.volume,1.4))/2.7;
       p.position=Math.min(100,p.position+speed*dt);
       if(p.position>=100){
         p.rank=room.nextRank++;
