@@ -92,21 +92,27 @@ h2 { font-size: 32px; }
 }
 
 .topbar {
-  height: 64px;
+  height: 56px;
   display: grid;
-  grid-template-columns: 48px 1fr auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 6px 12px;
   border-bottom: 1px solid rgba(36, 22, 61, .08);
   background: rgba(255, 255, 255, .75);
   backdrop-filter: blur(12px);
 }
 
-.topbar-title { font-weight: 800; }
+.topbar-title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .icon-button {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 12px;
   background: white;
@@ -114,14 +120,18 @@ h2 { font-size: 32px; }
   font-size: 24px;
 }
 .status {
+  max-width: 96px;
+  overflow: hidden;
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .status.live { color: #168b74; }
 
 .host-layout {
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - 56px);
   display: grid;
   grid-template-columns: minmax(260px, 320px) 1fr;
   gap: 20px;
@@ -216,7 +226,13 @@ h2 { font-size: 32px; }
   gap: 12px;
   padding-top: 12px;
 }
-.host-actions .button { min-width: 140px; }
+.host-actions .button { min-width: 120px; }
+.host-actions #startRace, .host-actions #resetRace {
+  min-width: 104px;
+  min-height: 42px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
 .countdown {
   position: absolute;
   z-index: 5;
@@ -258,18 +274,23 @@ fieldset { border: 0; margin: 20px 0 0; padding: 0; }
 legend { font-weight: 800; }
 .car-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .car-option {
-  height: 58px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
   border: 2px solid transparent;
   border-radius: 14px;
   background: #f6f3fb;
-  font-size: 32px;
+  padding: 0;
+  font-size: 34px;
+  line-height: 1;
 }
 .car-option.selected { border-color: var(--purple); background: #eeebff; }
 .error { min-height: 22px; color: #c52f70; font-weight: 700; }
 .player-panel > .button { width: 100%; }
 
 .play-view {
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - 56px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -331,9 +352,20 @@ legend { font-weight: 800; }
   .room-panel { min-height: 300px; }
   .qr { width: 190px; }
   .race-panel { min-height: 420px; }
-  .topbar { grid-template-columns: 44px 1fr auto; }
-  .topbar-title { font-size: 14px; }
-  .host-actions .button { min-width: 120px; }
+  .topbar {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .topbar .icon-button { width: 36px; height: 36px; }
+  .topbar-title { font-size: 13px; }
+  .status { max-width: 76px; font-size: 10px; }
+  .host-actions .button { min-width: 104px; }
+  .host-actions #startRace, .host-actions #resetRace {
+    min-width: 88px;
+    min-height: 38px;
+    padding: 7px 12px;
+  }
 }
 
 :root {
@@ -460,7 +492,7 @@ body {
 }
 
 .host-layout {
-  height: calc(100dvh - 64px);
+  height: calc(100dvh - 56px);
   min-height: 0;
   overflow: hidden;
 }
@@ -552,7 +584,7 @@ body {
 @media (max-width: 760px) {
   .host-layout {
     height: auto;
-    min-height: calc(100dvh - 64px);
+    min-height: calc(100dvh - 56px);
     overflow: visible;
   }
 
