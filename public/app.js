@@ -229,10 +229,12 @@ function joinRace() {
     }
     state.roomCode = code;
     state.playerId = result.id;
+    const joinedPlayer = result.state.players.find((player) => player.id === result.id);
+    if (joinedPlayer) state.selectedCar = joinedPlayer.car;
     saveSession();
     showPlayView();
     $('#playerName').textContent = name;
-    $('#playerCar').textContent = state.selectedCar;
+    $('#playerCar').textContent = joinedPlayer?.car || state.selectedCar;
     setStatus('#playerStatus', 'Подключено', true);
   });
 }
@@ -265,6 +267,7 @@ function renderPlayerState(race) {
   const player = race.players.find((item) => item.id === state.playerId);
   if (!player) return;
 
+  $('#playerCar').textContent = player.car;
   const progress = player.position;
   const playerVehicle = $('#playerVehicle');
   playerVehicle.style.transform = `translateX(${Math.round(progress / 100 * 12)}px)`;
