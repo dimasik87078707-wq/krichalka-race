@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#160d28">
+    <title>Кричалка Гонки</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main id="app">
+      <section id="home" class="screen active">
+        <div class="hero">
+          <div class="logo" aria-hidden="true">🏁</div>
+          <p class="eyebrow">Голосовая гонка</p>
+          <h1>Кричалка Гонки</h1>
+          <p class="subtitle">Кричите громче — машина едет быстрее</p>
+          <button id="createRace" class="button primary">Создать гонку</button>
+        </div>
+      </section>
+
+      <section id="hostScreen" class="screen">
+        <header class="topbar">
+          <button class="icon-button" id="hostBack" aria-label="Назад">←</button>
+          <span class="topbar-title">Большой экран ведущего</span>
+          <span id="hostStatus" class="status">Подключение...</span>
+        </header>
+
+        <div class="host-layout">
+          <aside class="room-panel">
+            <p class="eyebrow">Код комнаты</p>
+            <div id="roomCode" class="room-code">----</div>
+            <img id="qrCode" class="qr" alt="QR-код для подключения">
+            <p class="join-tip">Отсканируйте QR-код или введите код на телефоне</p>
+          </aside>
+
+          <div class="race-panel">
+            <div id="countdown" class="countdown" hidden></div>
+            <div id="raceTrack" class="race-track"></div>
+            <div id="hostMessage" class="host-message">Ждём игроков</div>
+            <div class="host-actions">
+              <button id="startRace" class="button primary" disabled>Старт</button>
+              <button id="resetRace" class="button secondary" disabled>Сбросить</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="playerScreen" class="screen">
+        <header class="topbar">
+          <button class="icon-button" id="playerBack" aria-label="Назад">←</button>
+          <span class="topbar-title">Гоночная машина</span>
+          <span id="playerStatus" class="status">Не подключено</span>
+        </header>
+
+        <div id="joinView" class="player-panel">
+          <p class="eyebrow">Подключиться</p>
+          <h2>Войдите в гонку</h2>
+          <label>
+            Код комнаты
+            <input id="roomInput" class="text-input" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Например: 12AB">
+          </label>
+          <label>
+            Имя гонщика
+            <input id="nameInput" class="text-input" maxlength="24" autocomplete="nickname" placeholder="Ваше имя">
+          </label>
+          <fieldset>
+            <legend>Выберите машинку</legend>
+            <div id="carPicker" class="car-picker"></div>
+          </fieldset>
+          <p id="joinError" class="error" role="alert"></p>
+          <button id="joinRace" class="button primary">Присоединиться</button>
+        </div>
+
+        <div id="playView" class="play-view" hidden>
+          <div id="playerCar" class="player-car">🚗</div>
+          <p id="playerName" class="player-name"></p>
+          <div class="meter-shell">
+            <div id="volumeMeter" class="meter"></div>
+          </div>
+          <p id="gameMessage" class="game-message">Ожидание старта...</p>
+          <button id="micButton" class="mic-button" aria-label="Включить микрофон">
+            <span id="micIcon">🎙️</span>
+            <span id="micLabel">Включить микрофон</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
