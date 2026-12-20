@@ -98,9 +98,19 @@ setInterval(()=>{
       // Full track takes ~10-35s depending on vocal intensity.
       const speed=p.volume<.06?0:1.0+9.0*Math.pow(p.volume,1.4);
       p.position=Math.min(100,p.position+speed*dt);
-      if(p.position>=100){p.rank=room.nextRank++;if(!room.winner)room.winner=p.id;}
+      if(p.position>=100){
+        p.rank=room.nextRank++;
+        if(!room.winner){
+          room.winner=p.id;
+          room.phase='finished';
+          break;
+        }
+      }
     }
-    if([...room.players.values()].filter(p=>p.connected).every(p=>p.rank)) room.phase='finished';
+    if(room.phase==='finished'){
+      emit(room);
+      continue;
+    }
     if(now-lastEmit>=100) emit(room);
   }
   if(now-lastEmit>=100) lastEmit=now;

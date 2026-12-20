@@ -127,7 +127,11 @@ function renderHostState(race) {
     $('#hostMessage').textContent = winner ? `Победитель: ${winner.name}` : 'Гонка завершена';
   }
 
-  $('#startRace').disabled = !hasPlayers || race.phase === 'running' || race.phase === 'countdown';
+  $('#startRace').disabled =
+    !hasPlayers ||
+    race.phase === 'running' ||
+    race.phase === 'countdown' ||
+    race.phase === 'finished';
   $('#resetRace').disabled = race.phase === 'lobby';
 }
 
@@ -202,7 +206,9 @@ function renderPlayerState(race) {
   } else if (race.phase === 'running') {
     $('#gameMessage').textContent = progress >= 100 ? 'Финиш!' : 'Кричите громче!';
   } else if (race.phase === 'finished') {
-    $('#gameMessage').textContent = player.rank === 1 ? '🏆 Вы победили!' : `Финиш: место ${player.rank}`;
+    $('#gameMessage').textContent = player.rank === 1
+      ? '🏆 Вы победили!'
+      : 'Гонка закончена';
   } else {
     $('#gameMessage').textContent = 'Ожидание старта...';
   }
