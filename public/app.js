@@ -139,18 +139,26 @@ function renderHostTrack(race) {
       row.className = 'race-row';
       const name = document.createElement('span');
       name.className = 'name';
+      const vehicle = document.createElement('span');
+      vehicle.className = 'vehicle';
+      const exhaust = document.createElement('span');
+      exhaust.className = 'exhaust';
+      exhaust.setAttribute('aria-hidden', 'true');
       const car = document.createElement('span');
       car.className = 'car';
-      row.append(name, car);
+      vehicle.append(exhaust, car);
+      row.append(name, vehicle);
       state.raceRows.set(player.id, row);
       track.append(row);
     }
 
     row.style.setProperty('--position', player.position);
     row.querySelector('.name').textContent = player.name;
-    const car = row.querySelector('.car');
+    const vehicle = row.querySelector('.vehicle');
+    vehicle.style.setProperty('--position', player.position);
+    vehicle.querySelector('.exhaust').classList.toggle('moving', player.moving);
+    const car = vehicle.querySelector('.car');
     car.textContent = player.car;
-    car.classList.toggle('moving', player.moving);
   });
 }
 
@@ -258,9 +266,11 @@ function renderPlayerState(race) {
   if (!player) return;
 
   const progress = player.position;
+  const playerVehicle = $('#playerVehicle');
+  playerVehicle.style.transform = `translateX(${Math.round(progress / 100 * 12)}px)`;
+  playerVehicle.querySelector('.exhaust').classList.toggle('moving', player.moving);
   const playerCar = $('#playerCar');
-  playerCar.style.transform = `translateX(${Math.round(progress / 100 * 12)}px) scaleX(-1)`;
-  playerCar.classList.toggle('moving', player.moving);
+  playerCar.classList.add('car');
   if (race.phase === 'countdown') {
     updateCountdownDisplay();
   } else if (race.phase === 'running') {

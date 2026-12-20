@@ -382,34 +382,51 @@ body {
 
 .race-row { border-bottom-color: rgba(216, 255, 228, .16); }
 .race-row .name { color: #143522; }
-.race-row .car {
-  position: relative;
-  display: inline-block;
-  transform: scaleX(-1);
-}
-.race-row .car::after, .player-car::after {
-  content: "";
+.race-row .vehicle {
   position: absolute;
-  left: calc(100% - .12em);
-  top: 50%;
-  display: block;
-  width: 1em;
-  height: .38em;
-  clip-path: polygon(100% 0, 35% 18%, 0 50%, 35% 82%, 100% 100%, 62% 50%);
-  background: linear-gradient(90deg, #fff6ae 0%, #ffd22d 28%, #ff831e 68%, rgba(255, 58, 18, .2) 100%);
-  filter: drop-shadow(0 0 .12em #ff4d13);
-  transform: translateY(-50%);
-  opacity: 0;
+  left: calc(var(--position) * (100% - 48px) / 100);
+  bottom: 2px;
+  display: inline-block;
+  font-size: 34px;
+  line-height: 1;
+  transition: left .12s linear;
 }
 
-.race-row .car.moving::after, .player-car.moving::after {
+.race-row .car, .player-vehicle .car {
+  position: relative;
+  display: block;
+  left: auto;
+  bottom: auto;
+  z-index: 1;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .24));
+}
+
+.exhaust {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: calc(100% - .12em);
+  width: 1.1em;
+  height: .42em;
+  border-radius: 50% 12% 12% 50%;
+  clip-path: polygon(0 50%, 30% 16%, 60% 34%, 100% 50%, 60% 66%, 30% 84%);
+  background: linear-gradient(90deg, #ff4b13 0%, #ff9022 38%, #ffd638 76%, #fff5b3 100%);
+  filter: drop-shadow(0 0 .14em #ff4d13);
+  opacity: 0;
+  transform: translateY(-50%);
+  transform-origin: right center;
+  pointer-events: none;
+}
+
+.exhaust.moving {
   opacity: 1;
   animation: exhaust .14s infinite alternate;
 }
 
 @keyframes exhaust {
-  from { filter: brightness(.95) drop-shadow(0 0 .12em #ff4d13); }
-  to { filter: brightness(1.3) drop-shadow(0 0 .2em #ffb01f); }
+  from { filter: brightness(.95) drop-shadow(0 0 .12em #ff4d13); transform: translateY(-50%) scaleX(.85); }
+  to { filter: brightness(1.3) drop-shadow(0 0 .2em #ffb01f); transform: translateY(-50%) scaleX(1.15); }
 }
 
 .text-input {
@@ -422,7 +439,12 @@ body {
 .car-option { background: #124a35; color: var(--ink); }
 .car-option.selected { background: #1d6848; border-color: #72d99c; }
 .meter-shell { background: #164531; }
-.player-car { position: relative; }
+.player-vehicle {
+  position: relative;
+  display: inline-block;
+  font-size: clamp(90px, 24vw, 140px);
+  line-height: 1;
+}
 
 .host-layout {
   height: calc(100dvh - 64px);
