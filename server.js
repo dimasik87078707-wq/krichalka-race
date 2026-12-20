@@ -9,7 +9,7 @@ const io = new Server(server, { cors: { origin: false } });
 app.use(express.static('public'));
 const rooms = new Map();
 const MAX_PLAYERS = 150;
-const CARS = ['🚗','🏎️','🚕','🚙','🚘','🚓','🚐','🛻'];
+const CARS = ['🚗','🏎️','🚕','🚙','🚘','🚓','🚐','🛻','🚑','🚒','🚚','🚛','🚌','🚜','🏍️','🛵'];
 const code = () => crypto.randomBytes(3).toString('hex').slice(0, 4).toUpperCase();
 function publicState(room) {
   return {
@@ -86,10 +86,22 @@ io.on('connection', socket=>{
     emit(room); reply({ok:true});
   });
   socket.on('host:reset', ({code:key,token},reply=()=>{})=>{
-    const room=getRoom(key); if(!room||room.token!==token) return reply({ok:false,error:'Нет доступа'});
-    room.phase='lobby';room.countdownAt=null;room.startedAt=null;room.finishedAt=null;room.winner=null;room.nextRank=1;
-    for(const p of room.players.values()){p.position=0;p.rank=null;p.volume=0;}
-    emit(room);reply({ok:true});
+    const room=getRoom(key);
+    if(!room||room.token!==token) return reply({ok:false,error:'Нет доступа'});
+    room.phase='lobby';
+    room.countdownAt=null;
+    room.startedAt=null;
+    room.finishedAt=null;
+    room.winner=null;
+    room.nextRank=1;
+    for(const p of room.players.values()){
+      p.position=0;
+      p.rank=null;
+      p.volume=0;
+      p.lastVolumeAt=0;
+    }
+    emit(room);
+    reply({ok:true});
   });
   socket.on('host:remove', ({code:key,token,id},reply=()=>{})=>{
     const room=getRoom(key);if(!room||room.token!==token) return reply({ok:false});

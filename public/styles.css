@@ -382,27 +382,34 @@ body {
 
 .race-row { border-bottom-color: rgba(216, 255, 228, .16); }
 .race-row .name { color: #143522; }
-.race-row .car { transform: scaleX(-1); }
+.race-row .car {
+  position: relative;
+  display: inline-block;
+  transform: scaleX(-1);
+}
 .race-row .car::after, .player-car::after {
-  content: "🔥";
+  content: "";
   position: absolute;
-  right: calc(100% - 7px);
-  bottom: 3px;
+  left: calc(100% - .12em);
+  top: 50%;
   display: block;
-  font-size: .58em;
-  line-height: 1;
+  width: 1em;
+  height: .38em;
+  clip-path: polygon(100% 0, 35% 18%, 0 50%, 35% 82%, 100% 100%, 62% 50%);
+  background: linear-gradient(90deg, #fff6ae 0%, #ffd22d 28%, #ff831e 68%, rgba(255, 58, 18, .2) 100%);
+  filter: drop-shadow(0 0 .12em #ff4d13);
+  transform: translateY(-50%);
   opacity: 0;
-  transform: translateX(7px);
 }
 
 .race-row .car.moving::after, .player-car.moving::after {
   opacity: 1;
-  animation: exhaust .16s infinite alternate;
+  animation: exhaust .14s infinite alternate;
 }
 
 @keyframes exhaust {
-  from { filter: brightness(.9); transform: translateX(6px) scale(.8); }
-  to { filter: brightness(1.3); transform: translateX(13px) scale(1.15); }
+  from { filter: brightness(.95) drop-shadow(0 0 .12em #ff4d13); }
+  to { filter: brightness(1.3) drop-shadow(0 0 .2em #ffb01f); }
 }
 
 .text-input {

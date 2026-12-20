@@ -1,6 +1,6 @@
 const socket = io();
 
-const CARS = ['🚗', '🏎️', '🚕', '🚙', '🚘', '🚓', '🚐', '🛻'];
+const CARS = ['🚗', '🏎️', '🚕', '🚙', '🚘', '🚓', '🚐', '🛻', '🚑', '🚒', '🚚', '🚛', '🚌', '🚜', '🏍️', '🛵'];
 const state = {
   role: null,
   roomCode: null,
@@ -311,7 +311,7 @@ function monitorVolume() {
   let sum = 0;
   for (const value of values) sum += value * value;
   const rms = Math.sqrt(sum / values.length) / 255;
-  const volume = Math.max(0, Math.min(1, rms * 2.1));
+  const volume = Math.max(0, Math.min(1, rms * 1.575));
   $('#volumeMeter').style.width = `${Math.round(volume * 100)}%`;
   socket.emit('player:volume', volume);
   state.meterFrame = requestAnimationFrame(monitorVolume);
@@ -361,7 +361,12 @@ $('#startRace').addEventListener('click', () => {
 });
 
 function resetRace() {
-  socket.emit('host:reset', { code: state.roomCode, token: state.hostToken });
+  $('#winnerModal').hidden = true;
+  socket.emit('host:reset', { code: state.roomCode, token: state.hostToken }, (result) => {
+    if (!result?.ok) {
+      $('#hostMessage').textContent = result?.error || 'Не удалось сбросить гонку';
+    }
+  });
 }
 
 $('#resetRace').addEventListener('click', resetRace);
