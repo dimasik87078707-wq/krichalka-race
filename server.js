@@ -12,8 +12,22 @@ const MAX_PLAYERS = 150;
 const CARS = ['🚗','🏎️','🚕','🚙','🚘','🚓','🚐','🛻'];
 const code = () => crypto.randomBytes(3).toString('hex').slice(0, 4).toUpperCase();
 function publicState(room) {
-  return { code:room.code, phase:room.phase, countdownAt:room.countdownAt, winner:room.winner,
-    players:[...room.players.values()].map(p=>({id:p.id,name:p.name,car:p.car,position:p.position,connected:p.connected,rank:p.rank})) };
+  return {
+    code: room.code,
+    phase: room.phase,
+    countdownAt: room.countdownAt,
+    winner: room.winner,
+    raceTimeMs: room.startedAt && room.finishedAt ? room.finishedAt - room.startedAt : null,
+    players: [...room.players.values()].map(p => ({
+      id: p.id,
+      name: p.name,
+      car: p.car,
+      position: p.position,
+      connected: p.connected,
+      rank: p.rank,
+      moving: room.phase === 'running' && p.connected && p.volume >= .06
+    }))
+  };
 }
 function emit(room) { io.to(room.code).emit('state', publicState(room)); }
 function getRoom(key) { return rooms.get(String(key||'').toUpperCase()); }
@@ -28,7 +42,7 @@ io.on('connection', socket=>{
   socket.on('host:create', (reply=()=>{})=>{
     let key; do { key=code(); } while(rooms.has(key));
     const token=crypto.randomBytes(24).toString('hex');
-    const room={code:key,token,host:socket.id,phase:'lobby',countdownAt:null,winner:null,players:new Map(),nextRank:1};
+    const room={code:key,token,host:socket.id,phase:'lobby',countdownAt:null,startedAt:null,finishedAt:null,winner:null,players:new Map(),nextRank:1};
     rooms.set(key,room); socket.join(key); socket.data.host=key;
     reply({ok:true,code:key,token,state:publicState(room)}); emit(room);
   });
@@ -67,13 +81,13 @@ io.on('connection', socket=>{
     if(!room||room.token!==token) return reply({ok:false,error:'Нет доступа'});
     if(room.phase==='running'||room.phase==='countdown') return reply({ok:false,error:'Уже запущено'});
     if(![...room.players.values()].some(p=>p.connected)) return reply({ok:false,error:'Нет игроков'});
-    room.phase='countdown'; room.countdownAt=Date.now()+3500; room.winner=null; room.nextRank=1;
+    room.phase='countdown'; room.countdownAt=Date.now()+3000; room.startedAt=null; room.finishedAt=null; room.winner=null; room.nextRank=1;
     for(const p of room.players.values()){p.position=0;p.rank=null;p.volume=0;}
     emit(room); reply({ok:true});
   });
   socket.on('host:reset', ({code:key,token},reply=()=>{})=>{
     const room=getRoom(key); if(!room||room.token!==token) return reply({ok:false,error:'Нет доступа'});
-    room.phase='lobby';room.countdownAt=null;room.winner=null;room.nextRank=1;
+    room.phase='lobby';room.countdownAt=null;room.startedAt=null;room.finishedAt=null;room.winner=null;room.nextRank=1;
     for(const p of room.players.values()){p.position=0;p.rank=null;p.volume=0;}
     emit(room);reply({ok:true});
   });
@@ -90,7 +104,8 @@ let lastTick=Date.now(), lastEmit=0;
 setInterval(()=>{
   const now=Date.now(),dt=Math.min(.15,(now-lastTick)/1000);lastTick=now;
   for(const room of rooms.values()){
-    if(room.phase==='countdown'&&now>=room.countdownAt){room.phase='running';emit(room);}
+    if(room.phase==='finished') continue;
+    if(room.phase==='countdown'&&now>=room.countdownAt){room.phase='running';room.startedAt=now;emit(room);}
     if(room.phase!=='running') continue;
     for(const p of room.players.values()){
       if(p.rank||!p.connected) continue;
@@ -102,6 +117,7 @@ setInterval(()=>{
         p.rank=room.nextRank++;
         if(!room.winner){
           room.winner=p.id;
+          room.finishedAt=now;
           room.phase='finished';
           break;
         }

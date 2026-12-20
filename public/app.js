@@ -12,7 +12,9 @@ const state = {
   analyser: null,
   meterFrame: null,
   micEnabled: false,
-  latestState: null
+  latestState: null,
+  raceRows: new Map(),
+  shownWinner: null
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -86,37 +88,17 @@ function createRace() {
 
 function renderHostState(race) {
   state.latestState = race;
-  $('#roomCode').textContent = race.code;
-  $('#qrCode').src = `/api/qr/${race.code}?t=${Date.now()}`;
-
-  const track = $('#raceTrack');
-  track.replaceChildren();
-  race.players.forEach((player) => {
-    const row = document.createElement('div');
-    row.className = 'race-row';
-    row.style.setProperty('--position', player.position);
-
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = player.name;
-
-    const car = document.createElement('span');
-    car.className = 'car';
-    car.textContent = player.car;
-
-    row.append(name, car);
-    track.append(row);
-  });
+  $('#winnerModal').hidden = true;
+  if ($('#roomCode').textContent !== race.code) {
+    $('#roomCode').textContent = race.code;
+    $('#qrCode').src = `/api/qr/${race.code}`;
+  }
+  renderHostTrack(race);
 
   const hasPlayers = race.players.some((player) => player.connected);
   const countdown = $('#countdown');
-  if (race.phase === 'countdown') {
-    countdown.hidden = false;
-    const remaining = Math.max(0, race.countdownAt - Date.now());
-    countdown.textContent = remaining > 2000 ? '3' : remaining > 1000 ? '2' : remaining > 0 ? '1' : 'Го!';
-  } else {
-    countdown.hidden = true;
-  }
+  countdown.hidden = race.phase !== 'countdown';
+  updateCountdownDisplay();
 
   if (race.phase === 'lobby') {
     $('#hostMessage').textContent = hasPlayers ? `Игроков: ${race.players.length}` : 'Ждём игроков';
@@ -125,6 +107,9 @@ function renderHostState(race) {
   } else if (race.phase === 'finished') {
     const winner = race.players.find((player) => player.id === race.winner);
     $('#hostMessage').textContent = winner ? `Победитель: ${winner.name}` : 'Гонка завершена';
+    if (winner) showWinner(race, winner);
+  } else {
+    $('#winnerModal').hidden = true;
   }
 
   $('#startRace').disabled =
@@ -133,6 +118,80 @@ function renderHostState(race) {
     race.phase === 'countdown' ||
     race.phase === 'finished';
   $('#resetRace').disabled = race.phase === 'lobby';
+  if (race.phase === 'lobby') state.shownWinner = null;
+}
+
+function renderHostTrack(race) {
+  const track = $('#raceTrack');
+  const activeIds = new Set(race.players.map((player) => player.id));
+
+  for (const [id, row] of state.raceRows) {
+    if (!activeIds.has(id)) {
+      row.remove();
+      state.raceRows.delete(id);
+    }
+  }
+
+  race.players.forEach((player) => {
+    let row = state.raceRows.get(player.id);
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'race-row';
+      const name = document.createElement('span');
+      name.className = 'name';
+      const car = document.createElement('span');
+      car.className = 'car';
+      row.append(name, car);
+      state.raceRows.set(player.id, row);
+      track.append(row);
+    }
+
+    row.style.setProperty('--position', player.position);
+    row.querySelector('.name').textContent = player.name;
+    const car = row.querySelector('.car');
+    car.textContent = player.car;
+    car.classList.toggle('moving', player.moving);
+  });
+}
+
+function formatRaceTime(milliseconds) {
+  if (!Number.isFinite(milliseconds)) return '—';
+  const totalCentiseconds = Math.floor(milliseconds / 10);
+  const minutes = Math.floor(totalCentiseconds / 6000);
+  const seconds = Math.floor((totalCentiseconds % 6000) / 100);
+  const centiseconds = totalCentiseconds % 100;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+}
+
+function showWinner(race, winner) {
+  $('#winnerName').textContent = winner.name;
+  $('#winnerTime').textContent = formatRaceTime(race.raceTimeMs);
+  $('#winnerModal').hidden = false;
+  if (state.shownWinner !== winner.id) {
+    state.shownWinner = winner.id;
+    const fireworks = $('.fireworks');
+    fireworks.replaceChildren();
+    for (let index = 0; index < 28; index += 1) {
+      const spark = document.createElement('span');
+      spark.className = 'spark';
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 55 + Math.random() * 105;
+      spark.style.setProperty('--spark-x', `${Math.cos(angle) * distance}px`);
+      spark.style.setProperty('--spark-y', `${Math.sin(angle) * distance}px`);
+      spark.style.setProperty('--delay', `${Math.random() * .5}s`);
+      spark.style.setProperty('--hue', `${Math.floor(Math.random() * 360)}`);
+      fireworks.append(spark);
+    }
+  }
+}
+
+function updateCountdownDisplay() {
+  const race = state.latestState;
+  if (!race || race.phase !== 'countdown') return;
+  const remaining = Math.max(0, race.countdownAt - Date.now());
+  const label = remaining === 0 ? 'СТАРТ!' : String(Math.ceil(remaining / 1000));
+  if (state.role === 'host') $('#countdown').textContent = label;
+  if (state.role === 'player') $('#gameMessage').textContent = label;
 }
 
 function resumeHost(saved) {
@@ -199,10 +258,11 @@ function renderPlayerState(race) {
   if (!player) return;
 
   const progress = player.position;
-  $('#playerCar').style.transform = `translateX(${Math.round(progress / 100 * 12)}px)`;
+  const playerCar = $('#playerCar');
+  playerCar.style.transform = `translateX(${Math.round(progress / 100 * 12)}px) scaleX(-1)`;
+  playerCar.classList.toggle('moving', player.moving);
   if (race.phase === 'countdown') {
-    const remaining = Math.max(0, race.countdownAt - Date.now());
-    $('#gameMessage').textContent = remaining > 2000 ? '3' : remaining > 1000 ? '2' : remaining > 0 ? '1' : 'Го!';
+    updateCountdownDisplay();
   } else if (race.phase === 'running') {
     $('#gameMessage').textContent = progress >= 100 ? 'Финиш!' : 'Кричите громче!';
   } else if (race.phase === 'finished') {
@@ -251,7 +311,7 @@ function monitorVolume() {
   let sum = 0;
   for (const value of values) sum += value * value;
   const rms = Math.sqrt(sum / values.length) / 255;
-  const volume = Math.max(0, Math.min(1, rms * 4.2));
+  const volume = Math.max(0, Math.min(1, rms * 2.1));
   $('#volumeMeter').style.width = `${Math.round(volume * 100)}%`;
   socket.emit('player:volume', volume);
   state.meterFrame = requestAnimationFrame(monitorVolume);
@@ -300,11 +360,31 @@ $('#startRace').addEventListener('click', () => {
   });
 });
 
-$('#resetRace').addEventListener('click', () => {
+function resetRace() {
   socket.emit('host:reset', { code: state.roomCode, token: state.hostToken });
+}
+
+$('#resetRace').addEventListener('click', resetRace);
+$('#winnerReset').addEventListener('click', resetRace);
+
+$('#fullscreenButton').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await $('#hostScreen').requestFullscreen();
+    }
+  } catch (error) {
+    $('#hostMessage').textContent = 'Не удалось включить полноэкранный режим';
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  $('#fullscreenButton').textContent = document.fullscreenElement ? 'Выйти из полного экрана' : 'На весь экран';
 });
 
 renderCars();
+setInterval(updateCountdownDisplay, 100);
 
 const urlRoom = new URLSearchParams(location.search).get('room');
 if (urlRoom) {
