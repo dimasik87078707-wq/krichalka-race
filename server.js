@@ -81,7 +81,7 @@ io.on('connection', socket=>{
     if(!room||room.token!==token) return reply({ok:false,error:'Нет доступа'});
     if(room.phase==='running'||room.phase==='countdown') return reply({ok:false,error:'Уже запущено'});
     if(![...room.players.values()].some(p=>p.connected)) return reply({ok:false,error:'Нет игроков'});
-    room.phase='countdown'; room.countdownAt=Date.now()+3000; room.startedAt=null; room.finishedAt=null; room.winner=null; room.nextRank=1;
+    room.phase='countdown'; room.countdownAt=Date.now()+6000; room.startedAt=null; room.finishedAt=null; room.winner=null; room.nextRank=1;
     for(const p of room.players.values()){p.position=0;p.rank=null;p.volume=0;}
     emit(room); reply({ok:true});
   });

@@ -1,6 +1,9 @@
 const socket = io();
 
 const CARS = ['🚗', '🏎️', '🚕', '🚙', '🚘', '🚓', '🚐', '🛻', '🚑', '🚒', '🚚', '🚛', '🚌', '🚜', '🏍️', '🛵'];
+const PLAYERS_PER_COLUMN = 26;
+const VOICE_GATE = 0.1;
+const VOICE_GAIN = 2;
 const state = {
   role: null,
   roomCode: null,
@@ -14,6 +17,7 @@ const state = {
   micEnabled: false,
   latestState: null,
   raceRows: new Map(),
+  raceSections: [],
   shownWinner: null
 };
 
@@ -88,6 +92,7 @@ function createRace() {
 
 function renderHostState(race) {
   state.latestState = race;
+  $('#hostScreen').classList.toggle('race-mode', race.phase !== 'lobby');
   $('#winnerModal').hidden = true;
   if ($('#roomCode').textContent !== race.code) {
     $('#roomCode').textContent = race.code;
@@ -132,33 +137,75 @@ function renderHostTrack(race) {
     }
   }
 
-  race.players.forEach((player) => {
-    let row = state.raceRows.get(player.id);
-    if (!row) {
-      row = document.createElement('div');
-      row.className = 'race-row';
-      const name = document.createElement('span');
-      name.className = 'name';
-      const vehicle = document.createElement('span');
-      vehicle.className = 'vehicle';
-      const exhaust = document.createElement('span');
-      exhaust.className = 'exhaust';
-      exhaust.setAttribute('aria-hidden', 'true');
-      const car = document.createElement('span');
-      car.className = 'car';
-      vehicle.append(exhaust, car);
-      row.append(name, vehicle);
-      state.raceRows.set(player.id, row);
-      track.append(row);
+  const split = race.players.length > PLAYERS_PER_COLUMN;
+  track.classList.toggle('split', split);
+  const sectionCount = split ? 2 : 1;
+  if (state.raceSections.length !== sectionCount) {
+    track.replaceChildren();
+    state.raceSections = Array.from({ length: sectionCount }, () => {
+      const element = document.createElement('div');
+      element.className = 'race-section';
+      let label = null;
+      if (split) {
+        label = document.createElement('div');
+        label.className = 'race-section-label';
+        element.append(label);
+      }
+      const rows = document.createElement('div');
+      rows.className = 'race-section-rows';
+      element.append(rows);
+      track.append(element);
+      return { label, rows };
+    });
+  }
+
+  const sections = split
+    ? [
+        race.players.slice(0, PLAYERS_PER_COLUMN),
+        race.players.slice(PLAYERS_PER_COLUMN)
+      ]
+    : [race.players];
+
+  sections.forEach((players, sectionIndex) => {
+    const section = state.raceSections[sectionIndex];
+    if (section.label) {
+      section.label.textContent = sectionIndex === 0
+        ? `Участники 1–${PLAYERS_PER_COLUMN}`
+        : `Участники ${PLAYERS_PER_COLUMN + 1}–${PLAYERS_PER_COLUMN + players.length}`;
     }
 
-    row.style.setProperty('--position', player.position);
-    row.querySelector('.name').textContent = player.name;
-    const vehicle = row.querySelector('.vehicle');
-    vehicle.style.setProperty('--position', player.position);
-    vehicle.querySelector('.exhaust').classList.toggle('moving', player.moving);
-    const car = vehicle.querySelector('.car');
-    car.textContent = player.car;
+    players.forEach((player) => {
+      let row = state.raceRows.get(player.id);
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'race-row';
+        const name = document.createElement('span');
+        name.className = 'name';
+        const lane = document.createElement('span');
+        lane.className = 'race-lane';
+        const vehicle = document.createElement('span');
+        vehicle.className = 'vehicle';
+        const exhaust = document.createElement('span');
+        exhaust.className = 'exhaust';
+        exhaust.setAttribute('aria-hidden', 'true');
+        const car = document.createElement('span');
+        car.className = 'car';
+        vehicle.append(exhaust, car);
+        lane.append(vehicle);
+        row.append(name, lane);
+        state.raceRows.set(player.id, row);
+      }
+
+      row.style.setProperty('--position', player.position);
+      row.querySelector('.name').textContent = player.name;
+      const lane = row.querySelector('.race-lane');
+      lane.style.setProperty('--progress', `${Math.max(0, Math.min(100, player.position))}%`);
+      const vehicle = lane.querySelector('.vehicle');
+      vehicle.style.setProperty('--position', player.position);
+      vehicle.querySelector('.exhaust').classList.toggle('moving', player.moving);
+      vehicle.querySelector('.car').textContent = player.car;
+      if (row.parentElement !== section.rows) section.rows.append(row);
+    });
   });
 }
 
@@ -197,8 +244,14 @@ function updateCountdownDisplay() {
   const race = state.latestState;
   if (!race || race.phase !== 'countdown') return;
   const remaining = Math.max(0, race.countdownAt - Date.now());
-  const label = remaining === 0 ? 'СТАРТ!' : String(Math.ceil(remaining / 1000));
-  if (state.role === 'host') $('#countdown').textContent = label;
+  const label = remaining <= 1000
+    ? 'ПОЕХАЛИ!!!'
+    : String(Math.ceil(remaining / 1000) - 1);
+  if (state.role === 'host') {
+    const countdown = $('#countdown');
+    countdown.textContent = label;
+    countdown.classList.toggle('go', label === 'ПОЕХАЛИ!!!');
+  }
   if (state.role === 'player') $('#gameMessage').textContent = label;
 }
 
@@ -299,7 +352,7 @@ async function toggleMicrophone() {
 
   try {
     state.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
     });
     state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
     await state.audioContext.resume();
@@ -324,7 +377,7 @@ function monitorVolume() {
   let sum = 0;
   for (const value of values) sum += value * value;
   const rms = Math.sqrt(sum / values.length) / 255;
-  const volume = Math.max(0, Math.min(1, rms * 1.575));
+  const volume = Math.max(0, Math.min(1, (rms - VOICE_GATE) * VOICE_GAIN));
   $('#volumeMeter').style.width = `${Math.round(volume * 100)}%`;
   socket.emit('player:volume', volume);
   state.meterFrame = requestAnimationFrame(monitorVolume);
@@ -367,7 +420,12 @@ $('#playerBack').addEventListener('click', () => {
 $('#joinRace').addEventListener('click', joinRace);
 $('#micButton').addEventListener('click', toggleMicrophone);
 
-$('#startRace').addEventListener('click', () => {
+$('#startRace').addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement) await $('#hostScreen').requestFullscreen();
+  } catch (error) {
+    $('#hostMessage').textContent = 'Гонка откроется на весь экран приложения';
+  }
   socket.emit('host:start', { code: state.roomCode, token: state.hostToken }, (result) => {
     if (!result.ok) $('#hostMessage').textContent = result.error;
   });
@@ -398,7 +456,9 @@ $('#fullscreenButton').addEventListener('click', async () => {
 });
 
 document.addEventListener('fullscreenchange', () => {
-  $('#fullscreenButton').textContent = document.fullscreenElement ? 'Выйти из полного экрана' : 'На весь экран';
+  const active = Boolean(document.fullscreenElement);
+  $('#fullscreenButton').textContent = active ? 'Выйти из полного экрана' : 'На весь экран';
+  $('#fullscreenButton').setAttribute('aria-pressed', String(active));
 });
 
 renderCars();
