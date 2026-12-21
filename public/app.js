@@ -179,10 +179,12 @@ function renderHostTrack(race) {
       if (!row) {
         row = document.createElement('div');
         row.className = 'race-row';
-        const name = document.createElement('span');
-        name.className = 'name';
         const lane = document.createElement('span');
         lane.className = 'race-lane';
+        const racer = document.createElement('span');
+        racer.className = 'racer';
+        const name = document.createElement('span');
+        name.className = 'name';
         const vehicle = document.createElement('span');
         vehicle.className = 'vehicle';
         const exhaust = document.createElement('span');
@@ -191,17 +193,17 @@ function renderHostTrack(race) {
         const car = document.createElement('span');
         car.className = 'car';
         vehicle.append(exhaust, car);
-        lane.append(vehicle);
-        row.append(name, lane);
+        racer.append(name, vehicle);
+        lane.append(racer);
+        row.append(lane);
         state.raceRows.set(player.id, row);
       }
 
       row.style.setProperty('--position', player.position);
       row.querySelector('.name').textContent = player.name;
       const lane = row.querySelector('.race-lane');
-      lane.style.setProperty('--progress', `${Math.max(0, Math.min(100, player.position))}%`);
+      lane.querySelector('.racer').style.setProperty('--position', player.position);
       const vehicle = lane.querySelector('.vehicle');
-      vehicle.style.setProperty('--position', player.position);
       vehicle.querySelector('.exhaust').classList.toggle('moving', player.moving);
       vehicle.querySelector('.car').textContent = player.car;
       if (row.parentElement !== section.rows) section.rows.append(row);

@@ -477,20 +477,15 @@ body {
   position: relative;
   flex: 1 1 18px;
   min-height: 12px;
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  display: flex;
   align-items: stretch;
   margin: 0;
   border-bottom: 1px solid rgba(255, 255, 255, .82);
 }
 .race-row .name {
-  position: relative;
-  top: auto;
-  bottom: auto;
+  position: static;
   width: 104px;
   max-width: 104px;
-  align-self: center;
-  margin: 0 4px;
   overflow: hidden;
   padding: 1px 5px;
   color: #143522;
@@ -500,36 +495,31 @@ body {
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transform: none;
 }
 .race-lane {
   position: relative;
   min-width: 0;
+  flex: 1;
   height: 100%;
-  border-left: 1px solid rgba(216, 255, 228, .08);
+}
+.racer {
+  position: absolute;
+  left: calc(var(--position) * (100% - 148px) / 100);
+  bottom: 1px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 148px;
+  height: 22px;
+  transition: left .12s linear;
 }
 .race-row .vehicle {
-  position: absolute;
-  left: calc(var(--position) * (100% - 26px) / 100);
-  bottom: 1px;
-  display: inline-block;
+  position: relative;
+  flex: 0 0 22px;
   width: 22px;
   height: 22px;
   font-size: 18px;
   line-height: 22px;
-  transition: left .12s linear;
-}
-.race-lane::before {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  width: var(--progress, 0%);
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, rgba(43, 175, 103, .2), rgba(91, 230, 131, .72));
-  box-shadow: inset -2px 0 rgba(181, 255, 195, .65);
-  content: "";
-  transition: width .12s linear;
 }
 
 .race-row .car, .player-vehicle .car {
