@@ -244,13 +244,14 @@ function updateCountdownDisplay() {
   const race = state.latestState;
   if (!race || race.phase !== 'countdown') return;
   const remaining = Math.max(0, race.countdownAt - Date.now());
+  const seconds = Math.min(5, Math.max(1, Math.ceil(remaining / 1000) - 1));
   const label = remaining <= 1000
-    ? 'ПОЕХАЛИ!'
-    : String(Math.ceil(remaining / 1000) - 1);
+    ? 'ПОЕХАЛИ!!!'
+    : String(seconds);
   if (state.role === 'host') {
     const countdown = $('#countdown');
     countdown.textContent = label;
-    countdown.classList.toggle('go', label === 'ПОЕХАЛИ!');
+    countdown.classList.toggle('go', label === 'ПОЕХАЛИ!!!');
   }
   if (state.role === 'player') $('#gameMessage').textContent = label;
 }
